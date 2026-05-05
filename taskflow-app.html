@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow — Project Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --bg2: #16161a;
+    --bg3: #1e1e24;
+    --bg4: #26262e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0eff5;
+    --text2: #9997a8;
+    --text3: #5e5c6e;
+    --accent: #7c6cff;
+    --accent2: #9d91ff;
+    --accent-bg: rgba(124,108,255,0.12);
+    --green: #3ecf8e;
+    --green-bg: rgba(62,207,142,0.1);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.1);
+    --red: #f43f5e;
+    --red-bg: rgba(244,63,94,0.1);
+    --blue: #38bdf8;
+    --blue-bg: rgba(56,189,248,0.1);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+  h1, h2 { font-family: 'DM Serif Display', serif; }
+  input, select, textarea { font-family: 'DM Sans', sans-serif; }
+  button { font-family: 'DM Sans', sans-serif; cursor: pointer; }
+  
+  /* Auth */
+  .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 30% 20%, rgba(124,108,255,0.15) 0%, transparent 60%), var(--bg); }
+  .auth-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px; padding: 40px; width: 400px; }
+  .auth-logo { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); margin-bottom: 8px; }
+  .auth-logo span { color: var(--accent2); }
+  .auth-sub { color: var(--text2); font-size: 13px; margin-bottom: 32px; }
+  .auth-tabs { display: flex; gap: 0; margin-bottom: 28px; background: var(--bg3); border-radius: var(--radius-sm); padding: 3px; }
+  .auth-tab { flex: 1; padding: 7px; text-align: center; border-radius: 4px; border: none; background: transparent; color: var(--text2); font-size: 13px; font-weight: 500; transition: all 0.2s; }
+  .auth-tab.active { background: var(--bg4); color: var(--text); }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: block; letter-spacing: 0.02em; text-transform: uppercase; }
+  .form-input { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--text); font-size: 14px; outline: none; transition: border-color 0.2s; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select { width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--text); font-size: 14px; outline: none; }
+  .form-select option { background: var(--bg3); }
+  .btn-primary { width: 100%; padding: 11px; background: var(--accent); border: none; border-radius: var(--radius-sm); color: #fff; font-size: 14px; font-weight: 500; margin-top: 8px; transition: opacity 0.2s; }
+  .btn-primary:hover { opacity: 0.88; }
+  .error-msg { background: var(--red-bg); border: 1px solid rgba(244,63,94,0.3); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--red); font-size: 13px; margin-bottom: 16px; }
+  
+  /* Layout */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+  
+  /* Sidebar */
+  .sidebar { width: 240px; background: var(--bg2); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+  .sidebar-header { padding: 20px 16px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo { font-family: 'DM Serif Display', serif; font-size: 20px; }
+  .sidebar-logo span { color: var(--accent2); }
+  .sidebar-user { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .sidebar-user-info { flex: 1; min-width: 0; }
+  .sidebar-user-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-user-role { font-size: 11px; color: var(--text2); }
+  .sidebar-nav { padding: 12px 8px; flex: 1; }
+  .nav-section { margin-bottom: 20px; }
+  .nav-section-title { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text2); font-size: 13px; font-weight: 400; cursor: pointer; transition: all 0.15s; border: none; background: transparent; width: 100%; text-align: left; }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--accent-bg); color: var(--accent2); }
+  .nav-item-icon { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+  .nav-item.active .nav-item-icon { opacity: 1; }
+  .nav-badge { margin-left: auto; background: var(--red); color: #fff; border-radius: 9px; padding: 1px 6px; font-size: 10px; font-weight: 600; }
+  .sidebar-footer { padding: 12px; border-top: 1px solid var(--border); }
+  .logout-btn { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text3); font-size: 13px; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left; transition: all 0.15s; }
+  .logout-btn:hover { background: var(--red-bg); color: var(--red); }
+
+  /* Main */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); flex-shrink: 0; }
+  .topbar-title { font-family: 'DM Serif Display', serif; font-size: 22px; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+  .btn { padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; border: none; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg3); color: var(--text); border-color: var(--border2); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { opacity: 0.85; }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.2); }
+  .btn-danger:hover { background: rgba(244,63,94,0.2); }
+  .content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* Cards */
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-sm { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  
+  /* Dashboard */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .stat-label { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .stat-value { font-family: 'DM Serif Display', serif; font-size: 32px; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .stat-accent { color: var(--accent2); }
+  .stat-green { color: var(--green); }
+  .stat-amber { color: var(--amber); }
+  .stat-red { color: var(--red); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Projects */
+  .projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .project-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; cursor: pointer; transition: all 0.15s; }
+  .project-card:hover { border-color: var(--border2); background: var(--bg3); }
+  .project-card.selected { border-color: var(--accent); background: var(--accent-bg); }
+  .project-name { font-family: 'DM Serif Display', serif; font-size: 17px; margin-bottom: 6px; }
+  .project-desc { font-size: 12px; color: var(--text2); margin-bottom: 16px; line-height: 1.5; }
+  .project-meta { display: flex; align-items: center; justify-content: space-between; }
+  .project-members { display: flex; }
+  .member-avatar { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--bg2); margin-left: -6px; font-size: 9px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .member-avatar:first-child { margin-left: 0; }
+  .progress-bar { height: 4px; background: var(--bg4); border-radius: 2px; margin-top: 14px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width 0.3s; }
+  .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-todo { background: var(--bg4); color: var(--text2); }
+  .badge-progress { background: var(--blue-bg); color: var(--blue); }
+  .badge-done { background: var(--green-bg); color: var(--green); }
+  .badge-overdue { background: var(--red-bg); color: var(--red); }
+  .badge-admin { background: var(--accent-bg); color: var(--accent2); }
+  .badge-member { background: var(--bg4); color: var(--text2); }
+
+  /* Tasks */
+  .task-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .task-column { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .column-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .column-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); }
+  .column-count { background: var(--bg4); border-radius: 20px; padding: 2px 8px; font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+  .task-card { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.15s; }
+  .task-card:hover { border-color: var(--border2); }
+  .task-card:last-child { margin-bottom: 0; }
+  .task-title { font-size: 13px; font-weight: 500; margin-bottom: 8px; line-height: 1.4; }
+  .task-project-label { font-size: 11px; color: var(--accent2); margin-bottom: 4px; font-weight: 500; }
+  .task-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .task-assignee { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 5px; }
+  .task-due { font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+  .task-due.overdue { color: var(--red); }
+  .priority-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .priority-high { background: var(--red); }
+  .priority-medium { background: var(--amber); }
+  .priority-low { background: var(--green); }
+
+  /* Team */
+  .team-table { width: 100%; border-collapse: collapse; }
+  .team-table th { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 16px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .team-table td { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .team-table tr:last-child td { border-bottom: none; }
+  .team-table tr:hover td { background: var(--bg3); }
+  .user-cell { display: flex; align-items: center; gap: 10px; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+  .modal { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; width: 480px; max-width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 18px; }
+  .modal-close { background: transparent; border: none; color: var(--text3); font-size: 20px; line-height: 1; cursor: pointer; padding: 2px; }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 20px 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  
+  /* Empty state */
+  .empty-state { text-align: center; padding: 60px 20px; }
+  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-title { font-family: 'DM Serif Display', serif; font-size: 20px; margin-bottom: 8px; }
+  .empty-sub { font-size: 13px; color: var(--text2); }
+  
+  /* Filter bar */
+  .filter-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-select { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px; color: var(--text2); font-size: 13px; outline: none; }
+  .filter-select:focus { border-color: var(--accent); color: var(--text); }
+  .search-input { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px; color: var(--text); font-size: 13px; outline: none; width: 200px; }
+  .search-input::placeholder { color: var(--text3); }
+  .search-input:focus { border-color: var(--accent); }
+
+  /* Notification */
+  .notification { position: fixed; bottom: 24px; right: 24px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 14px 18px; font-size: 13px; z-index: 9999; box-shadow: var(--shadow); transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .notification.show { transform: translateY(0); opacity: 1; }
+  .notification.success { border-color: rgba(62,207,142,0.3); color: var(--green); }
+  .notification.error { border-color: rgba(244,63,94,0.3); color: var(--red); }
+
+  /* Detail view */
+  .detail-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .detail-back { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px; color: var(--text2); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .detail-back:hover { color: var(--text); }
+
+  /* Inline editable */  
+  .task-status-btn { padding: 4px 10px; border-radius: 20px; border: none; font-size: 11px; font-weight: 500; cursor: pointer; }
+
+  textarea.form-input { resize: vertical; min-height: 80px; }
+  
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// ============================================================
+// DATA LAYER — localStorage persistence
+// ============================================================
+const DB = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem('tf_' + k)) || null; } catch { return null; } },
+  set: (k, v) => localStorage.setItem('tf_' + k, JSON.stringify(v)),
+  clear: () => Object.keys(localStorage).filter(k => k.startsWith('tf_')).forEach(k => localStorage.removeItem(k))
+};
+
+// Seed demo data
+function initData() {
+  if (DB.get('users')) return;
+  const users = [
+    { id: 'u1', name: 'Priyanshu Tiwari', email: 'admin@demo.com', password: 'demo123', role: 'admin', color: '#7c6cff' },
+    { id: 'u2', name: 'Alex Morgan', email: 'alex@demo.com', password: 'demo123', role: 'member', color: '#7c6cff' },
+    { id: 'u3', name: 'Sam Chen', email: 'member@demo.com', password: 'demo123', role: 'member', color: '#3ecf8e' },
+    { id: 'u4', name: 'Priya Kapoor', email: 'priya@demo.com', password: 'demo123', role: 'member', color: '#f59e0b' },
+  ];
+  const projects = [
+    { id: 'p1', name: 'Website Redesign', description: 'Complete overhaul of the marketing website with new brand identity', members: ['u1','u2','u3'], createdBy: 'u1', createdAt: new Date(Date.now()-30*86400000).toISOString() },
+    { id: 'p2', name: 'Mobile App v2', description: 'Feature release for Q2 with new dashboard and analytics', members: ['u1','u3'], createdBy: 'u1', createdAt: new Date(Date.now()-15*86400000).toISOString() },
+  ];
+  const tasks = [
+    { id: 't1', projectId: 'p1', title: 'Design new homepage mockups', description: 'Create 3 variations of the new homepage', status: 'done', priority: 'high', assignee: 'u2', dueDate: new Date(Date.now()-2*86400000).toISOString().slice(0,10), createdBy: 'u1', createdAt: new Date(Date.now()-10*86400000).toISOString() },
+    { id: 't2', projectId: 'p1', title: 'Set up design system tokens', description: 'Color, typography, spacing tokens in Figma', status: 'in-progress', priority: 'high', assignee: 'u2', dueDate: new Date(Date.now()+3*86400000).toISOString().slice(0,10), createdBy: 'u1', createdAt: new Date(Date.now()-8*86400000).toISOString() },
+    { id: 't3', projectId: 'p1', title: 'Write copy for About page', description: 'Updated brand voice and team section', status: 'todo', priority: 'medium', assignee: 'u3', dueDate: new Date(Date.now()+7*86400000).toISOString().slice(0,10), createdBy: 'u1', createdAt: new Date(Date.now()-5*86400000).toISOString() },
+    { id: 't4', projectId: 'p1', title: 'Implement responsive nav', description: 'Mobile-first navigation with hamburger menu', status: 'todo', priority: 'medium', assignee: 'u2', dueDate: new Date(Date.now()-1*86400000).toISOString().slice(0,10), createdBy: 'u1', createdAt: new Date(Date.now()-3*86400000).toISOString() },
+    { id: 't5', projectId: 'p2', title: 'Analytics dashboard wireframes', description: 'Low-fi wireframes for the analytics section', status: 'in-progress', priority: 'high', assignee: 'u3', dueDate: new Date(Date.now()+5*86400000).toISOString().slice(0,10), createdBy: 'u1', createdAt: new Date(Date.now()-4*86400000).toISOString() },
+    { id: 't6', projectId: 'p2', title: 'API integration for metrics', description: 'Connect to data pipeline endpoints', status: 'todo', priority: 'high', assignee: 'u1', dueDate: new Date(Date.now()+10*86400000).toISOString().slice(0,10), createdBy: 'u1', createdAt: new Date(Date.now()-2*86400000).toISOString() },
+  ];
+  DB.set('users', users);
+  DB.set('projects', projects);
+  DB.set('tasks', tasks);
+}
+initData();
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  currentUser: DB.get('session'),
+  page: 'dashboard',
+  projectFilter: 'all',
+  taskFilter: { project: 'all', status: 'all', priority: 'all', search: '' },
+  selectedProject: null,
+  modal: null,
+  notification: null,
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+function getUsers() { return DB.get('users') || []; }
+function getProjects() { return DB.get('projects') || []; }
+function getTasks() { return DB.get('tasks') || []; }
+function getUserById(id) { return getUsers().find(u => u.id === id); }
+function getProjectById(id) { return getProjects().find(p => p.id === id); }
+function isAdmin() { return state.currentUser?.role === 'admin'; }
+function isOverdue(dateStr) { if (!dateStr) return false; return new Date(dateStr) < new Date(new Date().toDateString()); }
+function formatDate(dateStr) { if (!dateStr) return '—'; const d = new Date(dateStr); return d.toLocaleDateString('en', {month:'short', day:'numeric'}); }
+function uid() { return 'id' + Math.random().toString(36).slice(2,9); }
+function initials(name) { if (!name) return '?'; return name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2); }
+
+function getProjectTasks(projectId) { return getTasks().filter(t => t.projectId === projectId); }
+function getProjectProgress(projectId) {
+  const tasks = getProjectTasks(projectId);
+  if (!tasks.length) return 0;
+  const done = tasks.filter(t => t.status === 'done').length;
+  return Math.round((done / tasks.length) * 100);
+}
+
+function canAccessProject(project) {
+  if (isAdmin()) return true;
+  return project.members.includes(state.currentUser?.id);
+}
+
+function notify(msg, type='success') {
+  state.notification = { msg, type };
+  render();
+  setTimeout(() => { document.querySelector('.notification')?.classList.add('show'); }, 10);
+  setTimeout(() => {
+    document.querySelector('.notification')?.classList.remove('show');
+    setTimeout(() => { state.notification = null; render(); }, 300);
+  }, 2500);
+}
+
+// ============================================================
+// RENDER ENGINE
+// ============================================================
+function render() {
+  const root = document.getElementById('root');
+  if (!state.currentUser) {
+    root.innerHTML = renderAuth();
+  } else {
+    root.innerHTML = renderApp();
+  }
+  attachHandlers();
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+function renderAuth() {
+  const tab = state.authTab || 'login';
+  return `
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">Task<span>Flow</span></div>
+      <div class="auth-sub">Project management for modern teams</div>
+      <div class="auth-tabs">
+        <button class="auth-tab ${tab==='login'?'active':''}" onclick="state.authTab='login';render()">Sign In</button>
+        <button class="auth-tab ${tab==='signup'?'active':''}" onclick="state.authTab='signup';render()">Sign Up</button>
+      </div>
+      ${state.authError ? `<div class="error-msg">${state.authError}</div>` : ''}
+      ${tab==='login' ? renderLogin() : renderSignup()}
+      <div style="margin-top:16px; font-size:12px; color:var(--text3); text-align:center;">
+        Demo: admin@demo.com / demo123
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderLogin() {
+  return `
+  <div class="form-group">
+    <label class="form-label">Email</label>
+    <input class="form-input" id="login-email" type="email" placeholder="you@example.com" value="admin@demo.com">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <input class="form-input" id="login-pass" type="password" placeholder="••••••••" value="demo123">
+  </div>
+  <button class="btn-primary" id="login-btn">Sign In</button>`;
+}
+
+function renderSignup() {
+  return `
+  <div class="form-group">
+    <label class="form-label">Full Name</label>
+    <input class="form-input" id="signup-name" type="text" placeholder="Jane Smith">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Email</label>
+    <input class="form-input" id="signup-email" type="email" placeholder="jane@example.com">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Password</label>
+    <input class="form-input" id="signup-pass" type="password" placeholder="Min 6 characters">
+  </div>
+  <button class="btn-primary" id="signup-btn">Create Account</button>`;
+}
+
+// ============================================================
+// MAIN APP
+// ============================================================
+function renderApp() {
+  const user = state.currentUser;
+  const colors = ['#7c6cff','#3ecf8e','#f59e0b','#38bdf8','#f43f5e','#a855f7'];
+  const userColor = user.color || colors[0];
+  
+  const navItems = [
+    { id:'dashboard', label:'Dashboard', icon:svgIcon('grid') },
+    { id:'projects', label:'Projects', icon:svgIcon('folder') },
+    { id:'tasks', label:'My Tasks', icon:svgIcon('check-square') },
+    ...(isAdmin() ? [{ id:'team', label:'Team', icon:svgIcon('users') }] : []),
+  ];
+
+  const overdueCount = getTasks().filter(t => t.status !== 'done' && isOverdue(t.dueDate) && (isAdmin() || t.assignee === user.id)).length;
+
+  return `
+  <div class="app">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">Task<span>Flow</span></div>
+        <div class="sidebar-user">
+          <div class="avatar" style="background:${userColor}22;color:${userColor}">${initials(user.name)}</div>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name">${user.name}</div>
+            <div class="sidebar-user-role">${user.role}</div>
+          </div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          ${navItems.map(item => `
+          <button class="nav-item ${state.page===item.id?'active':''}" onclick="navigate('${item.id}')">
+            <span class="nav-item-icon">${item.icon}</span>
+            ${item.label}
+            ${item.id==='tasks' && overdueCount > 0 ? `<span class="nav-badge">${overdueCount}</span>` : ''}
+          </button>`).join('')}
+        </div>
+        ${isAdmin() ? `
+        <div class="nav-section">
+          <div class="nav-section-title">Projects</div>
+          ${getProjects().map(p => `
+          <button class="nav-item ${state.page==='project-detail' && state.selectedProject===p.id?'active':''}" onclick="openProject('${p.id}')">
+            <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></span>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</span>
+          </button>`).join('')}
+        </div>` : ''}
+      </nav>
+      <div class="sidebar-footer">
+        <button class="logout-btn" onclick="logout()">
+          ${svgIcon('log-out')} Sign out
+        </button>
+      </div>
+    </div>
+    <div class="main">
+      ${renderTopbar()}
+      <div class="content" id="content">
+        ${renderPage()}
+      </div>
+    </div>
+  </div>
+  ${state.modal ? renderModal() : ''}
+  ${state.notification ? `<div class="notification ${state.notification.type} show">${state.notification.msg}</div>` : ''}`;
+}
+
+function renderTopbar() {
+  const titles = { dashboard:'Dashboard', projects:'Projects', tasks:'My Tasks', team:'Team', 'project-detail': getProjectById(state.selectedProject)?.name || 'Project' };
+  const title = titles[state.page] || 'TaskFlow';
+  const actions = {
+    projects: isAdmin() ? `<button class="btn btn-accent" onclick="openModal('project')">+ New Project</button>` : '',
+    tasks: `<button class="btn btn-accent" onclick="openModal('task')">+ New Task</button>`,
+    'project-detail': isAdmin() ? `<button class="btn btn-accent" onclick="openModal('task','${state.selectedProject}')">+ Add Task</button>` : '',
+    team: isAdmin() ? `<button class="btn btn-accent" onclick="openModal('invite')">+ Invite Member</button>` : '',
+    dashboard: `<button class="btn btn-accent" onclick="openModal('task')">+ New Task</button>`,
+  };
+  return `
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      ${state.page==='project-detail' ? `<button class="detail-back" onclick="navigate('projects')">${svgIcon('arrow-left')} Back</button>` : ''}
+      <div class="topbar-title">${title}</div>
+    </div>
+    <div class="topbar-actions">${actions[state.page]||''}</div>
+  </div>`;
+}
+
+// ============================================================
+// PAGES
+// ============================================================
+function renderPage() {
+  switch(state.page) {
+    case 'dashboard': return renderDashboard();
+    case 'projects': return renderProjects();
+    case 'tasks': return renderTasks();
+    case 'team': return renderTeam();
+    case 'project-detail': return renderProjectDetail();
+    default: return renderDashboard();
+  }
+}
+
+function renderDashboard() {
+  const user = state.currentUser;
+  const allTasks = getTasks();
+  const myTasks = isAdmin() ? allTasks : allTasks.filter(t => t.assignee === user.id);
+  const projects = getProjects().filter(p => canAccessProject(p));
+  const overdue = myTasks.filter(t => t.status !== 'done' && isOverdue(t.dueDate));
+  const done = myTasks.filter(t => t.status === 'done');
+  const inProgress = myTasks.filter(t => t.status === 'in-progress');
+  const todo = myTasks.filter(t => t.status === 'todo');
+  
+  const recentTasks = myTasks.filter(t => t.status !== 'done').slice(0,5);
+  
+  return `
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Total Projects</div><div class="stat-value stat-accent">${projects.length}</div><div class="stat-sub">Active workspaces</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-value stat-accent">${inProgress.length}</div><div class="stat-sub">Tasks underway</div></div>
+    <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value stat-green">${done.length}</div><div class="stat-sub">Tasks finished</div></div>
+    <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value ${overdue.length>0?'stat-red':'stat-green'}">${overdue.length}</div><div class="stat-sub">Need attention</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="section-title">Active Tasks</div>
+      ${recentTasks.length === 0 ? '<div style="color:var(--text3);font-size:13px">No active tasks</div>' :
+        recentTasks.map(t => {
+          const proj = getProjectById(t.projectId);
+          const od = isOverdue(t.dueDate);
+          return `<div class="task-card" onclick="openTaskDetail('${t.id}')" style="margin-bottom:8px">
+            <div class="task-project-label">${proj?.name||'—'}</div>
+            <div class="task-title">${t.title}</div>
+            <div class="task-meta">
+              <span class="badge badge-${t.status==='in-progress'?'progress':t.status}">${t.status==='in-progress'?'In Progress':t.status==='todo'?'To Do':'Done'}</span>
+              <span class="task-due ${od?'overdue':''}">${formatDate(t.dueDate)}</span>
+            </div>
+          </div>`;
+        }).join('')
+      }
+    </div>
+    <div class="card">
+      <div class="section-title">Projects Overview</div>
+      ${projects.length === 0 ? '<div style="color:var(--text3);font-size:13px">No projects yet</div>' :
+        projects.map(p => {
+          const progress = getProjectProgress(p.id);
+          const tasks = getProjectTasks(p.id);
+          return `<div style="margin-bottom:16px;cursor:pointer" onclick="openProject('${p.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <span style="font-size:13px;font-weight:500">${p.name}</span>
+              <span style="font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace">${progress}%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+            <div style="font-size:11px;color:var(--text3);margin-top:4px">${tasks.filter(t=>t.status==='done').length}/${tasks.length} tasks</div>
+          </div>`;
+        }).join('')
+      }
+    </div>
+  </div>
+  ${overdue.length > 0 ? `
+  <div class="card" style="margin-top:16px;border-color:rgba(244,63,94,0.2)">
+    <div class="section-title" style="color:var(--red)">Overdue Tasks</div>
+    ${overdue.map(t => {
+      const proj = getProjectById(t.projectId);
+      const assignee = getUserById(t.assignee);
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-size:13px;font-weight:500">${t.title}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">${proj?.name} · ${assignee?.name||'Unassigned'}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:var(--red);font-family:'JetBrains Mono',monospace">${formatDate(t.dueDate)}</span>
+          <button class="btn btn-sm btn-ghost" onclick="quickStatus('${t.id}','in-progress')">Start</button>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>` : ''}`;
+}
+
+function renderProjects() {
+  const projects = getProjects().filter(p => canAccessProject(p));
+  if (projects.length === 0) return `
+  <div class="empty-state">
+    <div class="empty-icon">📁</div>
+    <div class="empty-title">No projects yet</div>
+    <div class="empty-sub">${isAdmin() ? 'Create your first project to get started.' : 'You haven\'t been added to any projects yet.'}</div>
+    ${isAdmin() ? `<button class="btn btn-accent" style="margin-top:16px" onclick="openModal('project')">Create Project</button>` : ''}
+  </div>`;
+  
+  return `
+  <div class="projects-grid">
+    ${projects.map(p => {
+      const progress = getProjectProgress(p.id);
+      const tasks = getProjectTasks(p.id);
+      const members = p.members.map(id => getUserById(id)).filter(Boolean);
+      return `
+      <div class="project-card" onclick="openProject('${p.id}')">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px">
+          <div class="project-name">${p.name}</div>
+          ${isAdmin() ? `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteProject('${p.id}')" title="Delete">✕</button>` : ''}
+        </div>
+        <div class="project-desc">${p.description || 'No description'}</div>
+        <div class="project-meta">
+          <div class="project-members">
+            ${members.slice(0,4).map(m => `<div class="member-avatar" style="background:${m.color||'#7c6cff'}22;color:${m.color||'#7c6cff'}">${initials(m.name)}</div>`).join('')}
+            ${members.length > 4 ? `<div class="member-avatar" style="background:var(--bg4);color:var(--text2)">+${members.length-4}</div>` : ''}
+          </div>
+          <span style="font-size:12px;color:var(--text3)">${tasks.length} task${tasks.length!==1?'s':''}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+      </div>`;
+    }).join('')}
+    ${isAdmin() ? `
+    <div class="project-card" style="border-style:dashed;display:flex;align-items:center;justify-content:center;min-height:150px;cursor:pointer" onclick="openModal('project')">
+      <div style="text-align:center;color:var(--text3)">
+        <div style="font-size:28px;margin-bottom:8px">+</div>
+        <div style="font-size:13px">New Project</div>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderTasks() {
+  const user = state.currentUser;
+  let tasks = isAdmin() ? getTasks() : getTasks().filter(t => t.assignee === user.id);
+  const projects = getProjects().filter(p => canAccessProject(p));
+  const f = state.taskFilter;
+  
+  if (f.project !== 'all') tasks = tasks.filter(t => t.projectId === f.project);
+  if (f.status !== 'all') {
+    if (f.status === 'overdue') tasks = tasks.filter(t => t.status !== 'done' && isOverdue(t.dueDate));
+    else tasks = tasks.filter(t => t.status === f.status);
+  }
+  if (f.priority !== 'all') tasks = tasks.filter(t => t.priority === f.priority);
+  if (f.search) tasks = tasks.filter(t => t.title.toLowerCase().includes(f.search.toLowerCase()));
+
+  const byStatus = { todo: tasks.filter(t=>t.status==='todo'), 'in-progress': tasks.filter(t=>t.status==='in-progress'), done: tasks.filter(t=>t.status==='done') };
+  
+  return `
+  <div class="filter-bar">
+    <input class="search-input" placeholder="Search tasks…" value="${f.search}" oninput="state.taskFilter.search=this.value;render()">
+    <select class="filter-select" onchange="state.taskFilter.project=this.value;render()">
+      <option value="all">All Projects</option>
+      ${projects.map(p=>`<option value="${p.id}" ${f.project===p.id?'selected':''}>${p.name}</option>`).join('')}
+    </select>
+    <select class="filter-select" onchange="state.taskFilter.status=this.value;render()">
+      <option value="all">All Status</option>
+      <option value="todo" ${f.status==='todo'?'selected':''}>To Do</option>
+      <option value="in-progress" ${f.status==='in-progress'?'selected':''}>In Progress</option>
+      <option value="done" ${f.status==='done'?'selected':''}>Done</option>
+      <option value="overdue" ${f.status==='overdue'?'selected':''}>Overdue</option>
+    </select>
+    <select class="filter-select" onchange="state.taskFilter.priority=this.value;render()">
+      <option value="all">All Priority</option>
+      <option value="high" ${f.priority==='high'?'selected':''}>High</option>
+      <option value="medium" ${f.priority==='medium'?'selected':''}>Medium</option>
+      <option value="low" ${f.priority==='low'?'selected':''}>Low</option>
+    </select>
+  </div>
+  <div class="task-board">
+    ${['todo','in-progress','done'].map(status => {
+      const cols = { todo:'To Do', 'in-progress':'In Progress', done:'Done' };
+      return `
+      <div class="task-column">
+        <div class="column-header">
+          <span class="column-title">${cols[status]}</span>
+          <span class="column-count">${byStatus[status].length}</span>
+        </div>
+        ${byStatus[status].length === 0 ? '<div style="color:var(--text3);font-size:12px;padding:8px 0">No tasks</div>' :
+          byStatus[status].map(t => renderTaskCard(t)).join('')}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderTaskCard(t) {
+  const proj = getProjectById(t.projectId);
+  const assignee = getUserById(t.assignee);
+  const od = isOverdue(t.dueDate) && t.status !== 'done';
+  return `
+  <div class="task-card" onclick="openTaskDetail('${t.id}')">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+      <div class="priority-dot priority-${t.priority}"></div>
+      <div class="task-project-label" style="margin-bottom:0">${proj?.name||'—'}</div>
+    </div>
+    <div class="task-title">${t.title}</div>
+    <div class="task-meta">
+      <div class="task-assignee">
+        ${assignee ? `<div class="avatar" style="width:18px;height:18px;font-size:9px;background:${assignee.color||'#7c6cff'}22;color:${assignee.color||'#7c6cff'}">${initials(assignee.name)}</div>${assignee.name.split(' ')[0]}` : '—'}
+      </div>
+      <span class="task-due ${od?'overdue':''}">${formatDate(t.dueDate)}</span>
+    </div>
+  </div>`;
+}
+
+function renderProjectDetail() {
+  const project = getProjectById(state.selectedProject);
+  if (!project) return '<div style="color:var(--text3)">Project not found</div>';
+  
+  const tasks = getProjectTasks(project.id);
+  const members = project.members.map(id => getUserById(id)).filter(Boolean);
+  const progress = getProjectProgress(project.id);
+  
+  const byStatus = { todo: tasks.filter(t=>t.status==='todo'), 'in-progress': tasks.filter(t=>t.status==='in-progress'), done: tasks.filter(t=>t.status==='done') };
+  
+  return `
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+    <div>
+      <div class="task-board" style="grid-template-columns:repeat(3,1fr)">
+        ${['todo','in-progress','done'].map(status => {
+          const cols = { todo:'To Do', 'in-progress':'In Progress', done:'Done' };
+          return `
+          <div class="task-column">
+            <div class="column-header">
+              <span class="column-title">${cols[status]}</span>
+              <span class="column-count">${byStatus[status].length}</span>
+            </div>
+            ${byStatus[status].map(t => renderTaskCard(t)).join('')}
+            ${(isAdmin() || project.members.includes(state.currentUser?.id)) ? `
+            <button class="btn btn-ghost" style="width:100%;margin-top:8px;font-size:12px" onclick="openModal('task','${project.id}','${status}')">+ Add</button>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card-sm">
+        <div class="section-title">About</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.6">${project.description || 'No description'}</div>
+        <div style="margin-top:14px">
+          <div class="stat-label" style="margin-bottom:4px">Progress</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="progress-bar" style="flex:1"><div class="progress-fill" style="width:${progress}%"></div></div>
+            <span style="font-size:12px;color:var(--text2);font-family:'JetBrains Mono',monospace">${progress}%</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:6px">${tasks.filter(t=>t.status==='done').length} of ${tasks.length} tasks done</div>
+        </div>
+      </div>
+      <div class="card-sm">
+        <div class="section-title">Members (${members.length})</div>
+        ${members.map(m => `
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <div class="avatar" style="background:${m.color||'#7c6cff'}22;color:${m.color||'#7c6cff'}">${initials(m.name)}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:500">${m.name}</div>
+            <div style="font-size:11px;color:var(--text3)">${m.role}</div>
+          </div>
+          <span class="badge badge-${m.role}">${m.role}</span>
+        </div>`).join('')}
+        ${isAdmin() ? `<button class="btn btn-ghost btn-sm" style="width:100%;margin-top:4px" onclick="openModal('add-member','${project.id}')">+ Add Member</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTeam() {
+  if (!isAdmin()) return '<div style="color:var(--text3)">Access denied</div>';
+  const users = getUsers();
+  return `
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="team-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Projects</th>
+          <th>Tasks</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${users.map(u => {
+          const projects = getProjects().filter(p => p.members.includes(u.id));
+          const tasks = getTasks().filter(t => t.assignee === u.id);
+          return `
+          <tr>
+            <td>
+              <div class="user-cell">
+                <div class="avatar" style="background:${u.color||'#7c6cff'}22;color:${u.color||'#7c6cff'}">${initials(u.name)}</div>
+                <div>
+                  <div style="font-weight:500">${u.name}</div>
+                </div>
+              </div>
+            </td>
+            <td style="color:var(--text2)">${u.email}</td>
+            <td><span class="badge badge-${u.role}">${u.role}</span></td>
+            <td style="color:var(--text2)">${projects.length}</td>
+            <td style="color:var(--text2)">${tasks.length}</td>
+            <td>
+              ${u.id !== state.currentUser.id ? `
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-sm btn-ghost" onclick="toggleRole('${u.id}')">${u.role==='admin'?'Make Member':'Make Admin'}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser('${u.id}')">Remove</button>
+              </div>` : '<span style="font-size:12px;color:var(--text3)">You</span>'}
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ============================================================
+// TASK DETAIL MODAL
+// ============================================================
+function openTaskDetail(taskId) {
+  state.modal = { type: 'task-detail', taskId };
+  render();
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function renderModal() {
+  const m = state.modal;
+  if (m.type === 'task-detail') return renderTaskDetailModal();
+  if (m.type === 'project') return renderProjectModal();
+  if (m.type === 'task') return renderTaskModal();
+  if (m.type === 'invite') return renderInviteModal();
+  if (m.type === 'add-member') return renderAddMemberModal();
+  return '';
+}
+
+function renderTaskDetailModal() {
+  const task = getTasks().find(t => t.id === state.modal.taskId);
+  if (!task) return '';
+  const proj = getProjectById(task.projectId);
+  const assignee = getUserById(task.assignee);
+  const od = isOverdue(task.dueDate) && task.status !== 'done';
+  const canEdit = isAdmin() || task.assignee === state.currentUser.id || task.createdBy === state.currentUser.id;
+  
+  return `
+  <div class="modal-overlay" onclick="if(event.target===this){state.modal=null;render()}">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">${task.title}</div>
+          <div style="font-size:12px;color:var(--accent2);margin-top:2px">${proj?.name||'—'}</div>
+        </div>
+        <button class="modal-close" onclick="state.modal=null;render()">×</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+          <span class="badge badge-${task.status==='in-progress'?'progress':task.status}">${task.status==='in-progress'?'In Progress':task.status==='todo'?'To Do':'Done'}</span>
+          <span class="badge" style="background:var(--bg4)"><span class="priority-dot priority-${task.priority}" style="display:inline-block;margin-right:4px;width:6px;height:6px;border-radius:50%"></span>${task.priority}</span>
+          ${od ? '<span class="badge badge-overdue">Overdue</span>' : ''}
+        </div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6">${task.description || 'No description provided.'}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div>
+            <div class="stat-label">Assignee</div>
+            <div style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:4px">
+              ${assignee ? `<div class="avatar" style="width:20px;height:20px;font-size:9px;background:${assignee.color||'#7c6cff'}22;color:${assignee.color||'#7c6cff'}">${initials(assignee.name)}</div>${assignee.name}` : 'Unassigned'}
+            </div>
+          </div>
+          <div>
+            <div class="stat-label">Due Date</div>
+            <div style="font-size:13px;margin-top:4px;${od?'color:var(--red)':''}">${formatDate(task.dueDate)}</div>
+          </div>
+        </div>
+        ${canEdit ? `
+        <div class="stat-label" style="margin-bottom:8px">Update Status</div>
+        <div style="display:flex;gap:8px">
+          ${['todo','in-progress','done'].map(s => `
+          <button class="btn btn-sm ${task.status===s?'btn-accent':'btn-ghost'}" onclick="quickStatus('${task.id}','${s}');state.modal={type:'task-detail',taskId:'${task.id}'};render()">
+            ${s==='in-progress'?'In Progress':s==='todo'?'To Do':'Done'}
+          </button>`).join('')}
+        </div>` : ''}
+      </div>
+      <div class="modal-footer">
+        ${canEdit && isAdmin() ? `<button class="btn btn-danger" onclick="deleteTask('${task.id}')">Delete</button>` : ''}
+        <button class="btn btn-ghost" onclick="state.modal=null;render()">Close</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderProjectModal() {
+  const users = getUsers();
+  return `
+  <div class="modal-overlay" onclick="if(event.target===this){state.modal=null;render()}">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">New Project</div>
+        <button class="modal-close" onclick="state.modal=null;render()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Project Name</label>
+          <input class="form-input" id="proj-name" placeholder="e.g. Website Redesign">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-input" id="proj-desc" placeholder="What is this project about?" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Add Members</label>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${users.map(u => `
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+              <input type="checkbox" class="proj-member" value="${u.id}" ${u.id===state.currentUser.id?'checked disabled':''}> 
+              <div class="avatar" style="width:20px;height:20px;font-size:9px;background:${u.color||'#7c6cff'}22;color:${u.color||'#7c6cff'}">${initials(u.name)}</div>
+              ${u.name} <span style="color:var(--text3);font-size:11px">${u.email}</span>
+            </label>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="state.modal=null;render()">Cancel</button>
+        <button class="btn btn-accent" onclick="createProject()">Create Project</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderTaskModal() {
+  const projects = getProjects().filter(p => canAccessProject(p));
+  const users = getUsers();
+  const defaultProject = state.modal.projectId || '';
+  const defaultStatus = state.modal.status || 'todo';
+  return `
+  <div class="modal-overlay" onclick="if(event.target===this){state.modal=null;render()}">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">New Task</div>
+        <button class="modal-close" onclick="state.modal=null;render()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input class="form-input" id="task-title" placeholder="What needs to be done?">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea class="form-input" id="task-desc" placeholder="More details…" rows="2"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Project</label>
+            <select class="form-select" id="task-project">
+              <option value="">Select project</option>
+              ${projects.map(p=>`<option value="${p.id}" ${p.id===defaultProject?'selected':''}>${p.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-select" id="task-status">
+              <option value="todo" ${defaultStatus==='todo'?'selected':''}>To Do</option>
+              <option value="in-progress" ${defaultStatus==='in-progress'?'selected':''}>In Progress</option>
+              <option value="done" ${defaultStatus==='done'?'selected':''}>Done</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Priority</label>
+            <select class="form-select" id="task-priority">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Due Date</label>
+            <input class="form-input" id="task-due" type="date" style="color-scheme:dark">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assign To</label>
+          <select class="form-select" id="task-assignee">
+            <option value="">Unassigned</option>
+            ${users.map(u=>`<option value="${u.id}" ${u.id===state.currentUser.id?'selected':''}>${u.name}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="state.modal=null;render()">Cancel</button>
+        <button class="btn btn-accent" onclick="createTask()">Create Task</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderInviteModal() {
+  const colors = ['#7c6cff','#3ecf8e','#f59e0b','#38bdf8','#f43f5e','#a855f7'];
+  return `
+  <div class="modal-overlay" onclick="if(event.target===this){state.modal=null;render()}">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Invite Team Member</div>
+        <button class="modal-close" onclick="state.modal=null;render()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" id="inv-name" placeholder="Jane Smith">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="inv-email" type="email" placeholder="jane@company.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="inv-pass" type="password" placeholder="Temporary password">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select class="form-select" id="inv-role">
+            <option value="member">Member</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="state.modal=null;render()">Cancel</button>
+        <button class="btn btn-accent" onclick="inviteMember()">Add Member</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAddMemberModal() {
+  const project = getProjectById(state.modal.projectId);
+  if (!project) return '';
+  const allUsers = getUsers();
+  const nonMembers = allUsers.filter(u => !project.members.includes(u.id));
+  return `
+  <div class="modal-overlay" onclick="if(event.target===this){state.modal=null;render()}">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Add to ${project.name}</div>
+        <button class="modal-close" onclick="state.modal=null;render()">×</button>
+      </div>
+      <div class="modal-body">
+        ${nonMembers.length === 0 ? '<div style="color:var(--text3)">All team members are already in this project.</div>' :
+          nonMembers.map(u => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="avatar" style="background:${u.color||'#7c6cff'}22;color:${u.color||'#7c6cff'}">${initials(u.name)}</div>
+              <div>
+                <div style="font-size:13px;font-weight:500">${u.name}</div>
+                <div style="font-size:11px;color:var(--text3)">${u.email}</div>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-accent" onclick="addMemberToProject('${project.id}','${u.id}')">Add</button>
+          </div>`).join('')
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="state.modal=null;render()">Close</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// ACTIONS
+// ============================================================
+function login() {
+  const email = document.getElementById('login-email')?.value.trim();
+  const pass = document.getElementById('login-pass')?.value;
+  const users = getUsers();
+  const user = users.find(u => u.email === email && u.password === pass);
+  if (!user) { state.authError = 'Invalid email or password'; render(); return; }
+  state.currentUser = user;
+  state.authError = null;
+  DB.set('session', user);
+  state.page = 'dashboard';
+  render();
+}
+
+function signup() {
+  const name = document.getElementById('signup-name')?.value.trim();
+  const email = document.getElementById('signup-email')?.value.trim();
+  const pass = document.getElementById('signup-pass')?.value;
+  if (!name || !email || !pass) { state.authError = 'All fields are required'; render(); return; }
+  if (pass.length < 6) { state.authError = 'Password must be at least 6 characters'; render(); return; }
+  const users = getUsers();
+  if (users.find(u => u.email === email)) { state.authError = 'Email already in use'; render(); return; }
+  const colors = ['#7c6cff','#3ecf8e','#f59e0b','#38bdf8','#f43f5e','#a855f7'];
+  const newUser = { id: uid(), name, email, password: pass, role: 'member', color: colors[users.length % colors.length] };
+  users.push(newUser);
+  DB.set('users', users);
+  state.currentUser = newUser;
+  DB.set('session', newUser);
+  state.authError = null;
+  state.page = 'dashboard';
+  render();
+  notify('Welcome to TaskFlow, ' + name + '!');
+}
+
+function logout() {
+  state.currentUser = null;
+  state.page = 'dashboard';
+  state.modal = null;
+  DB.set('session', null);
+  render();
+}
+
+function navigate(page) { state.page = page; state.selectedProject = null; render(); }
+function openProject(id) { state.selectedProject = id; state.page = 'project-detail'; render(); }
+function openModal(type, projectId, status) { state.modal = { type, projectId, status }; render(); }
+
+function createProject() {
+  const name = document.getElementById('proj-name')?.value.trim();
+  if (!name) { notify('Project name is required', 'error'); return; }
+  const checked = [...document.querySelectorAll('.proj-member:checked')].map(el => el.value);
+  const members = [...new Set([state.currentUser.id, ...checked])];
+  const projects = getProjects();
+  const newProj = { id: uid(), name, description: document.getElementById('proj-desc')?.value.trim(), members, createdBy: state.currentUser.id, createdAt: new Date().toISOString() };
+  projects.push(newProj);
+  DB.set('projects', projects);
+  state.modal = null;
+  render();
+  notify('Project "' + name + '" created!');
+}
+
+function deleteProject(id) {
+  if (!confirm('Delete this project and all its tasks?')) return;
+  const projects = getProjects().filter(p => p.id !== id);
+  const tasks = getTasks().filter(t => t.projectId !== id);
+  DB.set('projects', projects);
+  DB.set('tasks', tasks);
+  if (state.selectedProject === id) { state.selectedProject = null; state.page = 'projects'; }
+  render();
+  notify('Project deleted');
+}
+
+function createTask() {
+  const title = document.getElementById('task-title')?.value.trim();
+  const projectId = document.getElementById('task-project')?.value;
+  if (!title) { notify('Task title is required', 'error'); return; }
+  if (!projectId) { notify('Please select a project', 'error'); return; }
+  const tasks = getTasks();
+  const newTask = {
+    id: uid(), projectId, title,
+    description: document.getElementById('task-desc')?.value.trim(),
+    status: document.getElementById('task-status')?.value || 'todo',
+    priority: document.getElementById('task-priority')?.value || 'medium',
+    assignee: document.getElementById('task-assignee')?.value || null,
+    dueDate: document.getElementById('task-due')?.value || null,
+    createdBy: state.currentUser.id,
+    createdAt: new Date().toISOString()
+  };
+  tasks.push(newTask);
+  DB.set('tasks', tasks);
+  state.modal = null;
+  render();
+  notify('Task created!');
+}
+
+function deleteTask(id) {
+  const tasks = getTasks().filter(t => t.id !== id);
+  DB.set('tasks', tasks);
+  state.modal = null;
+  render();
+  notify('Task deleted');
+}
+
+function quickStatus(taskId, status) {
+  const tasks = getTasks().map(t => t.id === taskId ? { ...t, status } : t);
+  DB.set('tasks', tasks);
+  render();
+  notify('Status updated to ' + (status === 'in-progress' ? 'In Progress' : status === 'todo' ? 'To Do' : 'Done'));
+}
+
+function inviteMember() {
+  const name = document.getElementById('inv-name')?.value.trim();
+  const email = document.getElementById('inv-email')?.value.trim();
+  const pass = document.getElementById('inv-pass')?.value;
+  const role = document.getElementById('inv-role')?.value;
+  if (!name || !email || !pass) { notify('All fields required', 'error'); return; }
+  const users = getUsers();
+  if (users.find(u => u.email === email)) { notify('Email already in use', 'error'); return; }
+  const colors = ['#7c6cff','#3ecf8e','#f59e0b','#38bdf8','#f43f5e','#a855f7'];
+  const newUser = { id: uid(), name, email, password: pass, role, color: colors[users.length % colors.length] };
+  users.push(newUser);
+  DB.set('users', users);
+  state.modal = null;
+  render();
+  notify(name + ' added to team!');
+}
+
+function addMemberToProject(projectId, userId) {
+  const projects = getProjects().map(p => p.id === projectId ? { ...p, members: [...p.members, userId] } : p);
+  DB.set('projects', projects);
+  notify('Member added to project!');
+  state.modal = null;
+  render();
+}
+
+function toggleRole(userId) {
+  const users = getUsers().map(u => u.id === userId ? { ...u, role: u.role === 'admin' ? 'member' : 'admin' } : u);
+  DB.set('users', users);
+  render();
+  notify('Role updated');
+}
+
+function deleteUser(userId) {
+  if (!confirm('Remove this member from the team?')) return;
+  const users = getUsers().filter(u => u.id !== userId);
+  const projects = getProjects().map(p => ({ ...p, members: p.members.filter(id => id !== userId) }));
+  DB.set('users', users);
+  DB.set('projects', projects);
+  render();
+  notify('Member removed');
+}
+
+// ============================================================
+// EVENT BINDING
+// ============================================================
+function attachHandlers() {
+  document.getElementById('login-btn')?.addEventListener('click', login);
+  document.getElementById('signup-btn')?.addEventListener('click', signup);
+  ['login-email','login-pass'].forEach(id => {
+    document.getElementById(id)?.addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+  });
+}
+
+// ============================================================
+// SVG ICONS
+// ============================================================
+function svgIcon(name) {
+  const icons = {
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>',
+    'check-square': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>',
+    users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+    'log-out': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+    'arrow-left': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+  };
+  return icons[name] || '';
+}
+
+// Start
+render();
+</script>
+</body>
+</html>
